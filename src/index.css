@@ -68,12 +68,19 @@
   }
 }
 
-/* A printed quote: dark text on white, since browsers drop dark backgrounds. */
+/* A printed quote is one full A4 page, with its header colour kept even when the
+   browser's "background graphics" option is off. */
 @media print {
-  .quote-sheet,
-  .quote-sheet * {
-    color: #18181b !important;
-    background-color: transparent !important;
-    border-color: #d4d4d8 !important;
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  .quote-sheet {
+    min-height: 296mm;
+    border-radius: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

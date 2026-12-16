@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'
 import { SettingsTab } from '@/tabs/SettingsTab'
 import { useCalculatorStore } from '@/store/calculatorStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { quoteForQuantity } from '@/engine/bulkPlanner'
 import { computePrice } from '@/engine/pricingEngine'
-import { roundUpTo } from '@/lib/formatters'
+import { formatINR, roundUpTo } from '@/lib/formatters'
 import { defaultConfig } from '@/lib/defaultConfig'
 
 const initialJob = useCalculatorStore.getState()
@@ -73,7 +73,7 @@ describe('Calculator buttons', () => {
     render(<App />)
     type('Quantity', '7')
     fireEvent.click(screen.getByText('Build Quote'))
-    expect(screen.getByPlaceholderText('e.g. ABC Pvt Ltd')).toBeTruthy()
+    expect(screen.getByLabelText('Client Name')).toBeTruthy()
     expect(screen.getByTestId('quote-quantity').textContent).toBe('7')
   })
 
@@ -85,21 +85,101 @@ describe('Calculator buttons', () => {
     expect(screen.getByText('Pay on pickup', { selector: 'p' })).toBeTruthy()
   })
 
-  it('quotes store pickup with no premium and pickup terms, even with older saved settings', () => {
+  const offer = (label: RegExp) => fireEvent.click(screen.getByRole('checkbox', { name: label }))
+  const sheetText = () => document.querySelector('.quote-sheet')!.textContent!
+  const option = (key: string) => screen.getByTestId(`option-${key}`).textContent!
+
+  it('lists pickup, standard and express with their own totals, soonest first', () => {
     render(<App />)
-    const standard = job().result!.b2c_price_ex_gst
+    const printing = job().result!.b2c_price_ex_gst
     fireEvent.click(screen.getByText('Build Quote'))
-    const pick = (value: string) => fireEvent.change(screen.getByLabelText('Delivery'), { target: { value } })
-    pick('express')
-    expect(job().result!.b2c_price_ex_gst).toBeGreaterThan(standard)
-    pick('store_pickup')
-    expect(job().result!.b2c_price_ex_gst).toBe(standard)
-    expect(screen.getByText('Store pickup', { selector: '.quote-sheet span' })).toBeTruthy()
-    expect(field('Notes / Terms').value).toContain('ready to collect')
-    expect(field('Notes / Terms').value).not.toContain('courier')
+    expect(sheetText()).toContain('Choose Your Delivery')
+    expect(sheetText()).not.toContain('Rush')
+    expect(option('standard')).toContain('Not Included')
+    expect(option('standard')).toContain('Plus Delivery')
+    type('Standard (5-7 days) charge', '120')
+    type('Standard (5-7 days) date', '2026-12-24')
+    type('Express (2-3 days) charge', '150')
+    type('Express (2-3 days) date', '2026-12-18')
+    type('Store Pickup date', '2026-12-19')
+    const express = computePrice({ ...job().inputs, delivery_key: 'express' }, useSettingsStore.getState()).b2c_price_ex_gst
+    expect(express).toBeGreaterThan(printing)
+    expect(option('store_pickup')).toBe(`Store PickupPickup on 19 Dec 2026Free${formatINR(printing)}`)
+    expect(option('standard')).toBe(`StandardExpected by 24 Dec 2026${formatINR(120)}${formatINR(printing + 120)}`)
+    expect(option('express')).toBe(`ExpressDelivery on or before 18 Dec 2026${formatINR(express - printing + 150)}${formatINR(express + 150)}`)
+    expect(screen.getAllByTestId(/^option-/).map(r => r.dataset.testid)).toEqual(['option-express', 'option-store_pickup', 'option-standard'])
+    // Building a quote does not change the job in the Calculator.
+    expect(job().inputs.delivery_key).toBe('standard')
+  })
+
+  it('matches the terms to the options offered, and leaves edited terms alone', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Build Quote'))
+    const terms = () => field('Notes / Terms').value
+    expect(terms()).toContain('delivery or pickup')
+    expect(terms()).toContain('courier')
+    expect(terms()).toContain('ready to collect')
+    offer(/Standard/)
+    offer(/Express/)
+    expect(terms()).not.toContain('courier')
+    expect(terms()).toContain('48 hours of pickup')
+    offer(/Store Pickup/) // the last option cannot be removed
+    expect(sheetText()).toContain('Store Pickup')
     type('Notes / Terms', 'My own terms')
-    pick('standard')
-    expect(field('Notes / Terms').value).toBe('My own terms')
+    offer(/Standard/)
+    expect(terms()).toBe('My own terms')
+  })
+
+  it('shows GST wording only when a GST rate is set', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Build Quote'))
+    const sheet = () => document.querySelector('.quote-sheet')!.textContent
+    expect(sheet()).not.toContain('GST')
+    act(() => useSettingsStore.getState().updatePricingStrategy({ gst_rate_pct: 18 }))
+    expect(sheet()).toContain('GST (18%)')
+    offer(/Standard/)
+    offer(/Express/)
+    expect(sheet()).toContain('Total With GST')
+  })
+
+  it('keeps the validity date and term in step, and takes any quantity', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Build Quote'))
+    type('Valid For (Days)', '15')
+    expect(field('Notes / Terms').value).toContain('valid for 15 days')
+    type('Valid For (Days)', '')
+    expect(screen.queryByText('Valid Until')).toBeNull()
+    expect(field('Notes / Terms').value).not.toContain('valid for')
+    type('Quoted Quantity', '37')
+    expect(screen.getByTestId('quote-quantity').textContent).toBe('37')
+    expect(document.querySelector('.quote-sheet')!.textContent).toContain('15% Bulk DiscountYou Save')
+  })
+
+  it('shows a single total when only one option is offered', () => {
+    render(<App />)
+    const printing = job().result!.b2c_price_ex_gst
+    fireEvent.click(screen.getByText('Build Quote'))
+    offer(/Store Pickup/)
+    offer(/Express/)
+    type('Standard (5-7 days) charge', '120')
+    type('Standard (5-7 days) date', '2026-12-24')
+    expect(screen.getByTestId('quote-total').textContent).toBe(formatINR(printing + 120))
+    expect(sheetText()).toContain('Expected by 24 Dec 2026')
+    expect(sheetText()).not.toContain('Choose Your Delivery')
+  })
+
+  it('shows company, mobile and address only when they are filled in', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Build Quote'))
+    const who = () => screen.getByText('Prepared For').nextElementSibling!.textContent
+    type('Client Name', 'Priya Kumar')
+    expect(who()).toBe('Priya Kumar')
+    type('Company (Optional)', 'ABC Pvt Ltd')
+    type('Mobile Number (Optional)', '+91 98765 43210')
+    type('Address (Optional)', '12 Main Road\nBengaluru 560001\n')
+    expect(who()).toBe('Priya KumarABC Pvt Ltd12 Main Road\nBengaluru 560001+91 98765 43210')
+    type('Client Name', '')
+    expect(who()).toBe('ABC Pvt Ltd12 Main Road\nBengaluru 560001+91 98765 43210')
   })
 
   it('Open in Bulk Planner opens the bulk table', () => {

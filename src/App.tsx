@@ -8,6 +8,7 @@ import { ProductsTab } from '@/tabs/ProductsTab'
 import { PriceLadderTab } from '@/tabs/PriceLadderTab'
 import { OffersTab } from '@/tabs/OffersTab'
 import { PlannerSettingsTab } from '@/tabs/PlannerSettingsTab'
+import wolf from '@/assets/pw-icon.webp'
 import { SaveStatus } from '@/components/SaveStatus'
 
 type Tab = 'calculator' | 'bulk' | 'quote' | 'settings' | 'products' | 'ladder' | 'offers' | 'planner'
@@ -31,7 +32,7 @@ export default function App() {
       {/* Header */}
       <header className="print:hidden bg-zinc-900 border-b border-zinc-800 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-7 h-7 rounded-md bg-gradient-to-br from-orange-500 to-orange-600" />
+          <img src={wolf} alt="" className="h-8 w-auto" />
           <span className="font-bold text-white">Print Wolves</span>
           <span className="text-zinc-500 text-sm">/ Cost &amp; Offers Planner</span>
         </div>
@@ -65,7 +66,7 @@ export default function App() {
       </nav>
 
       {/* Tab Content */}
-      <main className="max-w-7xl mx-auto">
+      <main className="max-w-7xl mx-auto print:max-w-none">
         {activeTab === 'calculator' && <CalculatorTab onOpenTab={setActiveTab} />}
         {activeTab === 'bulk' && <BulkPlannerTab />}
         {activeTab === 'quote' && <QuoteBuilderTab />}

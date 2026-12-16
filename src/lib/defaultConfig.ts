@@ -36,7 +36,7 @@ export const defaultConfig: SettingsState = {
     target_retail_margin_pct: 45,
     min_margin_threshold_pct: 30,
     b2b_discount_pct: 15,
-    gst_rate_pct: 18,
+    gst_rate_pct: 0, // not GST-registered yet, same as plannerDefaults; set in Settings after registration
     compare_at_multiplier: 1.3,
   },
   volume_tiers: [

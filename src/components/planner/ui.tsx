@@ -36,6 +36,11 @@ export function NumInput({ value, onChange, empty, ...rest }: {
       {...rest}
       type="number"
       value={shown}
+      // Select the old number on entry, so typing replaces it (1 then "12" is 12, not 112).
+      onFocus={e => {
+        const el = e.currentTarget
+        requestAnimationFrame(() => el.select())
+      }}
       onChange={e => {
         setText(e.target.value)
         onChange(toValue(e.target.value))

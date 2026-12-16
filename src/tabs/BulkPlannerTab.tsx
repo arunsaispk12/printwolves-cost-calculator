@@ -29,7 +29,7 @@ export function BulkPlannerTab() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-zinc-900 border-b border-zinc-800">
-              {['Qty', 'Discount', 'Unit Price (ex-GST)', 'Total (ex-GST)', 'Total (inc-GST 18%)', 'You Save vs 1 unit'].map(h => (
+              {['Qty', 'Discount', 'Unit Price (ex-GST)', 'Total (ex-GST)', `Total (inc-GST ${settings.pricing_strategy.gst_rate_pct}%)`, 'You Save vs 1 unit'].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
               ))}
             </tr>

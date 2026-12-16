@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/space-grotesk'
 import './index.css'
 import { loadRemote } from '@/lib/remoteStorage'
 import { useSettingsStore } from '@/store/settingsStore'
