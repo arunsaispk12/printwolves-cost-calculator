@@ -18,7 +18,7 @@ export function BulkPlannerTab() {
   }
 
   const gst_rate = settings.pricing_strategy.gst_rate_pct / 100
-  const rows = computeBulkTiers(result.b2c_price_ex_gst, settings.volume_tiers, gst_rate)
+  const rows = computeBulkTiers(result.b2c_price_ex_gst, settings.volume_tiers, gst_rate, settings.pricing_strategy.price_round_to)
   const bestRow = rows.find(r => r.is_best_value)
 
   return (

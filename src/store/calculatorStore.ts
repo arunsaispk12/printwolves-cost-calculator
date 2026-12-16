@@ -5,7 +5,7 @@ interface CalculatorStore {
   inputs: JobInputs
   result: PricingResult | null
   setInputs: (updates: Partial<JobInputs>) => void
-  setResult: (result: PricingResult) => void
+  setResult: (result: PricingResult | null) => void
   togglePostProcessing: (key: string) => void
 }
 

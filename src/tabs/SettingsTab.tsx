@@ -1,5 +1,7 @@
 // src/tabs/SettingsTab.tsx
 import { useSettingsStore } from '@/store/settingsStore'
+import { useState } from 'react'
+import { NumInput } from '@/components/planner/ui'
 import { RotateCcw } from 'lucide-react'
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle: string }) {
@@ -14,15 +16,22 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle: string })
 function NumberField({ label, value, onChange, min, step, unit }: {
   label: string; value: number; onChange: (v: number) => void; min?: number; step?: number; unit?: string
 }) {
+  // Settings save as you type and several are divisors, so an emptied field is not
+  // saved as 0: the old value stays until a number is typed, and returns on blur.
+  const [cleared, setCleared] = useState(false)
   return (
     <div>
       <label className="text-xs text-slate-400 mb-1 block">{label}{unit && <span className="text-slate-600 ml-1">({unit})</span>}</label>
-      <input
-        type="number"
+      <NumInput
+        aria-label={unit ? `${label} (${unit})` : label}
         min={min ?? 0}
         step={step ?? 1}
-        value={value}
-        onChange={e => onChange(Number(e.target.value))}
+        value={cleared ? undefined : value}
+        onChange={v => {
+          setCleared(v === undefined)
+          if (v !== undefined) onChange(v)
+        }}
+        onBlur={() => setCleared(false)}
         className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500 tabular-nums"
       />
     </div>
@@ -104,6 +113,18 @@ export function SettingsTab() {
             <NumberField label="B2B Discount from B2C" value={s.pricing_strategy.b2b_discount_pct} unit="%" step={1} onChange={v => s.updatePricingStrategy({ b2b_discount_pct: v })} min={0} />
             <NumberField label="GST Rate" value={s.pricing_strategy.gst_rate_pct} unit="%" step={1} onChange={v => s.updatePricingStrategy({ gst_rate_pct: v })} min={0} />
             <NumberField label="Compare At Multiplier" value={s.pricing_strategy.compare_at_multiplier} step={0.05} onChange={v => s.updatePricingStrategy({ compare_at_multiplier: v })} min={1} />
+            <div>
+              <label htmlFor="price-round-to" className="text-xs text-slate-400 mb-1 block">Round Prices Up To</label>
+              <select
+                id="price-round-to"
+                value={s.pricing_strategy.price_round_to ?? 1}
+                onChange={e => s.updatePricingStrategy({ price_round_to: Number(e.target.value) })}
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500"
+              >
+                {[1, 5, 10, 50].map(n => <option key={n} value={n}>Next ₹{n}</option>)}
+              </select>
+              <p className="text-[10px] text-slate-400 mt-1">Used in Calculator, Bulk Planner and Quote unit prices.</p>
+            </div>
           </div>
         </section>
 

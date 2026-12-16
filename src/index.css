@@ -67,3 +67,13 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* A printed quote: dark text on white, since browsers drop dark backgrounds. */
+@media print {
+  .quote-sheet,
+  .quote-sheet * {
+    color: #18181b !important;
+    background-color: transparent !important;
+    border-color: #d4d4d8 !important;
+  }
+}

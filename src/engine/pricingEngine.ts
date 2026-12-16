@@ -1,11 +1,12 @@
 import type { JobInputs, PricingResult, SettingsState } from '@/types'
-import { roundUpToRupee, roundPsych } from '@/lib/formatters'
+import { deliveryOptions } from '@/lib/delivery'
+import { roundUpTo, roundPsych } from '@/lib/formatters'
 
 export function computePrice(inputs: JobInputs, settings: SettingsState): PricingResult {
   const material = settings.materials.find(m => m.key === inputs.material_key)
   if (!material) throw new Error(`Material not found: ${inputs.material_key}`)
 
-  const delivery = settings.delivery_speeds.find(d => d.key === inputs.delivery_key)
+  const delivery = deliveryOptions(settings.delivery_speeds).find(d => d.key === inputs.delivery_key)
   if (!delivery) throw new Error(`Delivery speed not found: ${inputs.delivery_key}`)
 
   const multiplier = settings.complexity_multipliers[inputs.complexity]
@@ -40,13 +41,14 @@ export function computePrice(inputs: JobInputs, settings: SettingsState): Pricin
   const delivery_factor = 1 + delivery.premium_pct / 100
   const margin = settings.pricing_strategy.target_retail_margin_pct / 100
 
-  const b2c_price_ex_gst = roundUpToRupee((production_cost / (1 - margin)) * delivery_factor)
-  const b2b_price_ex_gst = roundUpToRupee(b2c_price_ex_gst * (1 - settings.pricing_strategy.b2b_discount_pct / 100))
+  const step = settings.pricing_strategy.price_round_to
+  const b2c_price_ex_gst = roundUpTo((production_cost / (1 - margin)) * delivery_factor, step)
+  const b2b_price_ex_gst = roundUpTo(b2c_price_ex_gst * (1 - settings.pricing_strategy.b2b_discount_pct / 100), step)
 
   const gst_rate = settings.pricing_strategy.gst_rate_pct / 100
   const gst_amount = b2c_price_ex_gst * gst_rate
-  const b2c_inc_gst = roundUpToRupee(b2c_price_ex_gst * (1 + gst_rate))
-  const b2b_inc_gst = roundUpToRupee(b2b_price_ex_gst * (1 + gst_rate))
+  const b2c_inc_gst = roundUpTo(b2c_price_ex_gst * (1 + gst_rate), step)
+  const b2b_inc_gst = roundUpTo(b2b_price_ex_gst * (1 + gst_rate), step)
 
   const compare_at_suggested = roundPsych(b2c_price_ex_gst * settings.pricing_strategy.compare_at_multiplier)
 

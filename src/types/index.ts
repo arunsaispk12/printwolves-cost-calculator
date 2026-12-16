@@ -37,6 +37,8 @@ export interface PricingStrategy {
   b2b_discount_pct: number
   gst_rate_pct: number
   compare_at_multiplier: number
+  /** Selling prices round up to a multiple of this many rupees. Unset (settings saved before it existed) = 1. */
+  price_round_to?: number
 }
 
 export interface VolumeTier {

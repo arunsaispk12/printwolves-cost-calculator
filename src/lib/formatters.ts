@@ -11,6 +11,13 @@ export function roundUpToRupee(amount: number): number {
   return Math.ceil(amount)
 }
 
+// Up to the next multiple of `step` rupees. toFixed absorbs float noise, so an
+// exact multiple is not pushed up a whole step.
+export function roundUpTo(amount: number, step = 1): number {
+  const s = step > 0 ? step : 1
+  return Math.ceil(Number((amount / s).toFixed(6))) * s
+}
+
 export function roundPsych(price: number): number {
   if (price < 100) {
     return Math.ceil(price / 10) * 10 - 1

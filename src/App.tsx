@@ -27,9 +27,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('calculator')
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-100 font-sans">
+    <div className="min-h-screen bg-[#0f172a] print:bg-white text-slate-100 font-sans">
       {/* Header */}
-      <header className="bg-zinc-900 border-b border-zinc-800 px-6 py-3 flex items-center justify-between">
+      <header className="print:hidden bg-zinc-900 border-b border-zinc-800 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-7 h-7 rounded-md bg-gradient-to-br from-orange-500 to-orange-600" />
           <span className="font-bold text-white">Print Wolves</span>
@@ -41,7 +41,7 @@ export default function App() {
       {/* Tab Bar */}
       {/* One line at any width: scrolls sideways instead of wrapping. The planner tabs
           (Products onward) are set apart from the original single-job calculator. */}
-      <nav className="bg-zinc-900 border-b border-zinc-800 px-6 flex items-stretch gap-1 overflow-x-auto">
+      <nav className="print:hidden bg-zinc-900 border-b border-zinc-800 px-6 flex items-stretch gap-1 overflow-x-auto">
         {tabs.map(({ id, label, Icon }) => (
           <Fragment key={id}>
             {id === 'products' && (
@@ -66,7 +66,7 @@ export default function App() {
 
       {/* Tab Content */}
       <main className="max-w-7xl mx-auto">
-        {activeTab === 'calculator' && <CalculatorTab />}
+        {activeTab === 'calculator' && <CalculatorTab onOpenTab={setActiveTab} />}
         {activeTab === 'bulk' && <BulkPlannerTab />}
         {activeTab === 'quote' && <QuoteBuilderTab />}
         {activeTab === 'settings' && <SettingsTab />}
