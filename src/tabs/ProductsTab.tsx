@@ -5,7 +5,9 @@ import { useCalculatorStore } from '@/store/calculatorStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { planProduct, volumeTiersToCore } from '@/engine/planProduct'
 import { formatINR, formatPct } from '@/lib/formatters'
-import { Badge, BrandFilter, Empty, Guide, NumInput, SectionLabel, Term } from '@/components/planner/ui'
+import { EstimateLines } from '@/components/planner/EstimateLines'
+import { resolveProduct } from '@/engine/printLines'
+import { Badge, BrandFilter, Empty, Guide, SectionLabel, Term } from '@/components/planner/ui'
 import type { Brand, PlannerProduct } from '@/types/planner'
 
 type Draft = Omit<PlannerProduct, 'id'> & { id?: string }
@@ -16,12 +18,11 @@ export function ProductsTab() {
   const products = useVisibleProducts()
   const { config, upsertProduct, removeProduct, selectProduct } = usePlannerStore()
   const result = useCalculatorStore(s => s.result)
-  const tiers = volumeTiersToCore(useSettingsStore(s => s.volume_tiers))
+  const inputs = useCalculatorStore(s => s.inputs)
+  const settings = useSettingsStore()
+  const tiers = volumeTiersToCore(settings.volume_tiers)
   const [draft, setDraft] = useState<Draft>(blank)
   const [error, setError] = useState<string | null>(null)
-
-  const setLine = (i: number, patch: Partial<PlannerProduct['bom'][number]>) =>
-    setDraft({ ...draft, bom: draft.bom.map((l, j) => (j === i ? { ...l, ...patch } : l)) })
 
   const save = () => {
     if (!draft.name.trim()) return setError('Give the estimate a name')
@@ -40,12 +41,23 @@ export function ProductsTab() {
       id,
       name: `3D print job ${products.filter(p => p.brand === 'pw').length + 1}`,
       brand: 'pw',
-      bom: [{ name: '3D print job (from Calculator)', quantity: 1, unit_cost: Math.round(result.breakdown.production_cost * 100) / 100 }],
+      bom: [{
+        name: '3D print job (from Calculator)',
+        quantity: 1,
+        unit_cost: Math.round(result.breakdown.production_cost * 100) / 100,
+        print: {
+          material_key: inputs.material_key,
+          weight_g: inputs.weight_g,
+          print_hours: inputs.print_hours,
+          complexity: inputs.complexity,
+          post_processing_keys: inputs.post_processing_keys,
+        },
+      }],
     })
     selectProduct(id)
   }
 
-  const preview = planProduct(draft, tiers, config)
+  const preview = planProduct(resolveProduct(draft, settings), tiers, config)
 
   return (
     <div className="p-6 space-y-6">
@@ -58,7 +70,7 @@ export function ProductsTab() {
         <ol className="list-decimal pl-4 space-y-1">
           <li>Name the product and pick the brand.</li>
           <li>List everything that goes into <strong className="text-slate-300">one unit</strong>, each as quantity × unit cost: parts, materials, and your time (hours × hourly rate).</li>
-          <li>For a 3D-printed part, cost the print in the <strong className="text-slate-300">Calculator</strong> tab first, press <strong className="text-slate-300">Add current calculator job</strong> here, then edit it to add the bought-in parts.</li>
+          <li>For a 3D-printed part, press <strong className="text-slate-300">Add a 3D print</strong> and give its filament, weight and time. Its cost follows your Settings.</li>
           <li>You never type a price. Open <strong className="text-slate-300">Price Ladder</strong> to see the prices, tiers and Step 5 values generated from these lines.</li>
         </ol>
         <dl className="space-y-1 pt-1">
@@ -88,6 +100,7 @@ export function ProductsTab() {
                     <td className="px-4 py-3">
                       <button onClick={() => selectProduct(p.id)} className="text-orange-400 hover:underline text-sm">{p.name}</button>
                       <span className="ml-2"><Badge tone="muted">{p.brand === 'kl' ? 'KL' : 'PW'}</Badge></span>
+                      {p.sku && <span className="ml-2 text-xs font-mono text-slate-400">{p.sku}</span>}
                     </td>
                     <td className="px-4 py-3 text-slate-300 tabular-nums">
                       {landed.source === 'none' ? <Badge tone="bad">no cost</Badge> : formatINR(landed.landed_cost)}
@@ -100,7 +113,7 @@ export function ProductsTab() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button onClick={() => setDraft({ id: p.id, name: p.name, brand: p.brand, bom: p.bom })} className="text-slate-600 hover:text-orange-400 mr-3" title="Edit"><Pencil size={13} /></button>
+                      <button onClick={() => setDraft(p)} className="text-slate-600 hover:text-orange-400 mr-3" title="Edit"><Pencil size={13} /></button>
                       <button onClick={() => removeProduct(p.id)} className="text-slate-600 hover:text-red-400" title="Remove"><Trash2 size={13} /></button>
                     </td>
                   </tr>
@@ -130,28 +143,7 @@ export function ProductsTab() {
           </label>
         </div>
 
-        <div className="space-y-2">
-          {draft.bom.length > 0 && (
-            <div className="grid grid-cols-[1fr_70px_90px_80px_auto] gap-2 text-[10px] uppercase tracking-wider text-slate-500">
-              <span>Component / resource</span><span>Qty</span><span>Unit ₹</span><span className="text-right">Line</span><span />
-            </div>
-          )}
-          {draft.bom.map((l, i) => (
-            <div key={i} className="grid grid-cols-[1fr_70px_90px_80px_auto] gap-2 items-center">
-              <input placeholder="e.g. ESP32-S3 module, assembly labour (hr)" value={l.name}
-                onChange={e => setLine(i, { name: e.target.value })}
-                className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-sm text-slate-100" />
-              <NumInput min={0} step={0.01} empty={0} value={l.quantity} onChange={v => setLine(i, { quantity: v ?? 0 })}
-                className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-sm text-slate-100 tabular-nums" />
-              <NumInput min={0} step={0.01} empty={0} value={l.unit_cost} onChange={v => setLine(i, { unit_cost: v ?? 0 })}
-                className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-sm text-slate-100 tabular-nums" />
-              <span className="text-right text-sm text-slate-300 tabular-nums">{formatINR(l.quantity * l.unit_cost)}</span>
-              <button onClick={() => setDraft({ ...draft, bom: draft.bom.filter((_, j) => j !== i) })} className="text-slate-600 hover:text-red-400"><Trash2 size={13} /></button>
-            </div>
-          ))}
-          <button onClick={() => setDraft({ ...draft, bom: [...draft.bom, { name: '', quantity: 1, unit_cost: 0 }] })}
-            className="text-xs text-orange-400 hover:underline">+ Add component or resource</button>
-        </div>
+        <EstimateLines bom={draft.bom} onChange={bom => setDraft({ ...draft, bom })} />
 
         {preview.landed.source !== 'none' && (
           <p className="text-xs text-slate-400 border-t border-zinc-800 pt-3">

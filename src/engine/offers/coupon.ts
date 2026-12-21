@@ -117,8 +117,9 @@ export function evaluateOrder(
   const revenue = round2(subtotal - resolved.discount + shipping_charged + gift_wrap_charged)
   const gateway_fee = revenue * (config.gateway_fee_pct / 100)
   const cost = round2(goods_cost + resolved.gift_cost + config.outbound_shipping_cost_inr + wrap_cost + gateway_fee)
-  const profit = round2(revenue - cost)
-  const margin_pct = revenue > 0 ? round2((profit / revenue) * 100) : 0
+  const income = revenue / (1 + (opts.gst_inside_pct ?? 0) / 100)
+  const profit = round2(income - cost)
+  const margin_pct = income > 0 ? round2((profit / income) * 100) : 0
 
   return {
     subtotal,
@@ -139,9 +140,9 @@ export function evaluateOrder(
 }
 
 // Largest percentage coupon that keeps this basket at or above the margin floor.
-export function maxSafePercentCoupon(lines: BasketLine[], config: PlannerConfig, max_discount_amount: number | null = null): number {
+export function maxSafePercentCoupon(lines: BasketLine[], config: PlannerConfig, max_discount_amount: number | null = null, opts: OrderOptions = {}): number {
   const holds = (pct: number) =>
-    !evaluateOrder(lines, { type: 'percentage', discount_value: pct, max_discount_amount }, config).below_floor
+    !evaluateOrder(lines, { type: 'percentage', discount_value: pct, max_discount_amount }, config, opts).below_floor
   if (!holds(0)) return 0
   let lo = 0
   let hi = 100

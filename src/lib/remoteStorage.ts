@@ -44,6 +44,12 @@ let dirty = false
 let timer: ReturnType<typeof setTimeout> | undefined
 let inflight: Promise<void> | null = null
 
+// Entries worked out from the stores rather than typed in, rebuilt for every save.
+const derived = new Map<string, () => unknown>()
+export function setDerived(name: string, build: () => unknown): void {
+  derived.set(name, build)
+}
+
 async function call(method: 'GET' | 'PUT', body?: unknown, keepalive = false) {
   return fetch(API, {
     method,
@@ -90,16 +96,18 @@ export function loadRemote(): Promise<void> {
 }
 
 async function save(keepalive = false): Promise<void> {
-  if (!dirty) return
-  // One save at a time, so versions are always taken in order.
+  // One save at a time, so versions are always taken in order. Waiting comes before the
+  // dirty check: a save still on its way is not a finished one.
   if (inflight) {
     await inflight
     return save(keepalive)
   }
+  if (!dirty) return
   dirty = false
   setStatus('saving')
   inflight = (async () => {
     try {
+      for (const [name, build] of derived) doc[name] = JSON.parse(JSON.stringify(build()))
       const res = await call('PUT', { doc, expected_version: version }, keepalive)
       if (res.ok) {
         const body = await res.json()
@@ -137,6 +145,15 @@ function schedule() {
 export function saveNow(): Promise<void> {
   clearTimeout(timer)
   return save()
+}
+
+/** Save now and say whether everything on screen is really on the server. */
+export async function saveAndConfirm(): Promise<{ ok: true } | { ok: false; message: string }> {
+  await saveNow()
+  const { state, message } = useSyncStatus.getState()
+  // 'idle' = nothing has changed since the settings were loaded.
+  if (!dirty && !inflight && (state === 'saved' || state === 'idle')) return { ok: true }
+  return { ok: false, message: message ?? 'The estimate could not be saved.' }
 }
 
 /** Conflict, option 1: throw away this tab's edits and show what is saved. */

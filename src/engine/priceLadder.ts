@@ -17,6 +17,14 @@ export function priceForMargin(landed_cost: number, margin_pct: number, gateway_
   return landed_cost / denominator
 }
 
+// The GST-inclusive price that still reaches `margin_pct` once GST is charged. GST comes
+// out of the price before it is income; the gateway takes its fee on the full amount.
+export function priceForMarginWithGst(landed_cost: number, margin_pct: number, gateway_fee_pct: number, gst_pct: number): number {
+  const denominator = (1 - margin_pct / 100) / (1 + gst_pct / 100) - gateway_fee_pct / 100
+  if (denominator <= 0) return Infinity
+  return landed_cost / denominator
+}
+
 // Largest percentage off `price` that keeps margin at or above `floor_pct`.
 export function maxSafeDiscountPct(price: number, landed_cost: number, floor_pct: number, gateway_fee_pct: number): number {
   const floor_price = priceForMargin(landed_cost, floor_pct, gateway_fee_pct)
@@ -51,6 +59,7 @@ export function buildLadder(
   landed_cost: number,
   tiers: CorePriceTier[],
   config: PlannerConfig,
+  own_price?: number,
 ): PriceLadder {
   const issues: string[] = []
   const raw = priceForMargin(landed_cost, config.target_margin_pct, config.gateway_fee_pct)
@@ -58,7 +67,8 @@ export function buildLadder(
   if (landed_cost <= 0) issues.push('No cost data: add components with unit costs')
   if (!Number.isFinite(raw)) issues.push('Target margin plus gateway fee is 100% or more: no price can reach it')
 
-  const b2c_price = Number.isFinite(raw) ? roundUpToRupee(raw) : 0
+  // Your own price wins; the target margin only suggests one.
+  const b2c_price = own_price && own_price > 0 ? own_price : Number.isFinite(raw) ? roundUpToRupee(raw) : 0
   // Core: B2B = b2c x (1 - (tier% + account extra%)); the base B2B rate uses the extra alone.
   const b2b_price = roundUpToRupee(b2c_price * (1 - config.b2b_extra_discount_pct / 100))
   const compare_at_price = b2c_price > 0 ? roundPsych(b2c_price * config.compare_at_multiplier) : 0

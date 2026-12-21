@@ -38,7 +38,7 @@ export function PrintTimeInput({ hours, onChange, className }: {
       </label>
       <label className="relative block">
         <NumInput aria-label="Print time minutes" min={0} value={time.m} onBlur={tidy}
-          onChange={m => update({ ...time, m })} placeholder="0" className={`${className} pr-10`} />
+          onChange={m => update({ ...time, m })} placeholder="0" className={`${className} pr-9`} />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">min</span>
       </label>
     </div>

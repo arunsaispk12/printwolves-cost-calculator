@@ -1,4 +1,4 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Check, ChevronDown, Copy, Info } from 'lucide-react'
 import { usePlannerStore, useVisibleProducts } from '@/store/plannerStore'
 import { formatINR } from '@/lib/formatters'
@@ -57,11 +57,15 @@ export function NumberField({ label, value, onChange, step = 1, suffix, hint }: 
   suffix?: string
   hint?: ReactNode
 }) {
+  const id = useId()
+  // `hint` can be a button, so it stays outside the label: inside, clicking the label
+  // would press it.
   return (
-    <label className="block">
-      <span className="flex items-center gap-2 text-xs text-slate-400 mb-1">{label}{hint}</span>
+    <div>
+      <span className="flex items-center gap-2 text-xs text-slate-400 mb-1"><label htmlFor={id}>{label}</label>{hint}</span>
       <span className="flex items-center gap-2">
         <NumInput
+          id={id}
           step={step}
           min={0}
           empty={0}
@@ -71,7 +75,7 @@ export function NumberField({ label, value, onChange, step = 1, suffix, hint }: 
         />
         {suffix && <span className="text-xs text-slate-500">{suffix}</span>}
       </span>
-    </label>
+    </div>
   )
 }
 

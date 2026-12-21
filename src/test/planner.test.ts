@@ -194,17 +194,17 @@ describe('planSale', () => {
 describe('Step 5 export', () => {
   it('emits the wizard fields and a CSV row', () => {
     const ladder = buildLadder(525, tiers, config)
-    const values = toStepFive(ladder, 500, 0)
-    expect(values).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099, gst_rate: 0 })
+    const values = toStepFive(ladder, 500)
+    expect(values).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099 })
     expect(values.tiers[0]).toEqual({ min_quantity: 5, discount_pct: 10, tier_label: 'Starter' })
     const csv = toPriceSheetCsv([{ name: 'USB hub', values }])
-    expect(csv.split('\n')[1]).toBe('"USB hub",500,839,839,756,1099,0,"5:10:Starter|25:25:Bulk"')
+    expect(csv.split('\n')[1]).toBe('"USB hub",500,839,839,756,1099,"5:10:Starter|25:25:Bulk"')
   })
 })
 
 describe('Core wizard import', () => {
   const ladder = buildLadder(525, tiers, config)
-  const values = toStepFive(ladder, 500, 0)
+  const values = toStepFive(ladder, 500)
 
   it('has the four fields the wizard requires, using the shorthand business key', () => {
     const j = toWizardImport(values, { name: 'USB hub', brand: 'kl', sku: ' KL-HUB-1 ' })
@@ -212,9 +212,10 @@ describe('Core wizard import', () => {
     expect(toWizardImport(values, { name: 'x', brand: 'pw', sku: 's' }).business_id).toBe('pg')
   })
 
-  it('carries cost, prices and GST, and leaves unknown fields to the wizard defaults', () => {
+  it('carries cost and prices, never a GST rate, and leaves unknown fields to the wizard defaults', () => {
     const j = toWizardImport(values, { name: 'USB hub', brand: 'kl', sku: 'S' })
-    expect(j).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099, gst_rate: 0 })
+    expect(j).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099 })
+    expect(j).not.toHaveProperty('gst_rate')
     expect(j).not.toHaveProperty('hsn_code')
     expect(j).not.toHaveProperty('description')
   })
@@ -243,8 +244,8 @@ describe('buildVerificationPrompt', () => {
   const prompt = buildVerificationPrompt(product, landed, ladder, config)
 
   it('lists every component line with its total', () => {
-    expect(prompt).toContain('| 1 | ESP32-S3 module | 1 | 350.00 | 350.00 |')
-    expect(prompt).toContain('| 2 | Relay 5V | 4 | 25.00 | 100.00 |')
+    expect(prompt).toContain('| 1 | "ESP32-S3 module" | 1 | 350.00 | 350.00 |')
+    expect(prompt).toContain('| 2 | "Relay 5V" | 4 | 25.00 | 100.00 |')
   })
 
   it('states the method and the claimed results to re-derive', () => {
@@ -262,5 +263,13 @@ describe('buildVerificationPrompt', () => {
 
   it('carries the planner issues, such as a tier under the floor', () => {
     expect(prompt).toContain('Issues the planner raised:')
+  })
+})
+
+describe('price sheet text', () => {
+  it('stops a spreadsheet running a name as a formula', () => {
+    const values = toStepFive(buildLadder(525, tiers, config), 500)
+    const csv = toPriceSheetCsv([{ name: '=HYPERLINK("http://x")', values }])
+    expect(csv.split('\n')[1].startsWith(`"'=HYPERLINK(""http://x"")"`)).toBe(true)
   })
 })

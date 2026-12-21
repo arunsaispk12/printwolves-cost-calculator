@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
-import { usePlannerStore, useSelectedProduct, useVisibleProducts } from '@/store/plannerStore'
+import { usePlannerStore, useSelectedProduct, useCostedProducts, useVisibleProducts } from '@/store/plannerStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { planProduct, volumeTiersToCore } from '@/engine/planProduct'
 import { analyzeOffer, campaignBudget, compareOffers, mixMatchCheck, safeLimits, tieredStepChecks, type OfferAnalysis } from '@/engine/offers/analyze'
@@ -68,7 +68,7 @@ export function OffersTab() {
   const [mix, setMix] = useState<CampaignBasket[]>([])
   const [giftWrap, setGiftWrap] = useState(false)
   const products = useVisibleProducts()
-  const all = usePlannerStore(s => s.products)
+  const all = useCostedProducts()
   const config = usePlannerStore(s => s.config)
   const volume = useSettingsStore(s => s.volume_tiers)
 
