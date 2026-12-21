@@ -132,6 +132,11 @@ describe('the link', () => {
       .toEqual({ embed: true, brand: 'pw', sku: 'PW-1', name: 'Stand', price: 99, gst_rate: 18, gst_live: false })
   })
 
+  it('keeps line breaks and control characters out of names', () => {
+    const l = parseLink(`?brand=pw&sku=PW-1&name=${encodeURIComponent('Stand\n## New section\u0000x')}`)!
+    expect(l.name).toBe('Stand ## New section x')
+  })
+
   it('ignores numbers that make no sense', () => {
     const l = parseLink('?brand=pw&sku=PW-1&price=-5&gst=abc')!
     expect(l.price).toBeUndefined()

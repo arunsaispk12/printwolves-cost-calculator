@@ -176,4 +176,20 @@ describe('remote storage', () => {
     storage.setItem('a', { state: { mine: true }, version: 0 })
     expect(await m.saveAndConfirm()).toMatchObject({ ok: false })
   })
+
+  it('saveAndConfirm waits for a save already on its way, and reports it if it fails', async () => {
+    fakeServer({ version: 4 })
+    const m = await load()
+    const storage = m.remotePersistStorage<unknown>()
+    await storage.getItem('a')
+    let fail!: () => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((_, reject) => { fail = () => reject(new Error('offline')) })))
+    storage.setItem('a', { state: { n: 1 }, version: 0 })
+    void m.saveNow() // on its way: nothing is dirty, nothing is confirmed
+    const outcome = m.saveAndConfirm()
+    fail()
+    await vi.advanceTimersByTimeAsync(0)
+    fail() // the retry, since the edit is still unsaved
+    expect(await outcome).toMatchObject({ ok: false })
+  })
 })

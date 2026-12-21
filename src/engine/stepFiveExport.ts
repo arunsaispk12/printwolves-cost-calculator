@@ -62,11 +62,14 @@ export function toWizardImport(values: StepFiveValues, opts: WizardImportOptions
   }
 }
 
+// Spreadsheets run a cell that starts with one of these as a formula, even when quoted.
+const csvText = (s: string) => `"${(/^\s*[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
+
 export function toPriceSheetCsv(rows: Array<{ name: string; values: StepFiveValues }>): string {
   const header = 'name,cost_price,base_price,b2c_price,b2b_price,compare_at_price,tiers'
   const body = rows.map(({ name, values: v }) => {
     const tiers = v.tiers.map(t => `${t.min_quantity}:${t.discount_pct}:${t.tier_label}`).join('|')
-    return [`"${name.replace(/"/g, '""')}"`, v.cost_price, v.base_price, v.b2c_price, v.b2b_price, v.compare_at_price, `"${tiers}"`].join(',')
+    return [csvText(name), v.cost_price, v.base_price, v.b2c_price, v.b2b_price, v.compare_at_price, csvText(tiers)].join(',')
   })
   return [header, ...body].join('\n')
 }

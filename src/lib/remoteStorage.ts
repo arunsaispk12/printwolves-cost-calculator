@@ -96,12 +96,13 @@ export function loadRemote(): Promise<void> {
 }
 
 async function save(keepalive = false): Promise<void> {
-  if (!dirty) return
-  // One save at a time, so versions are always taken in order.
+  // One save at a time, so versions are always taken in order. Waiting comes before the
+  // dirty check: a save still on its way is not a finished one.
   if (inflight) {
     await inflight
     return save(keepalive)
   }
+  if (!dirty) return
   dirty = false
   setStatus('saving')
   inflight = (async () => {
@@ -150,7 +151,8 @@ export function saveNow(): Promise<void> {
 export async function saveAndConfirm(): Promise<{ ok: true } | { ok: false; message: string }> {
   await saveNow()
   const { state, message } = useSyncStatus.getState()
-  if (!dirty && state !== 'error' && state !== 'conflict') return { ok: true }
+  // 'idle' = nothing has changed since the settings were loaded.
+  if (!dirty && !inflight && (state === 'saved' || state === 'idle')) return { ok: true }
   return { ok: false, message: message ?? 'The estimate could not be saved.' }
 }
 

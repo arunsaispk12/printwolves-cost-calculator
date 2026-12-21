@@ -26,6 +26,10 @@ export interface ProductLink {
 
 const MAX_TEXT = 200
 
+// Names end up in a CSV and in a prompt people paste into an AI, so a link must not be
+// able to add lines or control characters to either.
+const clean = (v: string | null) => (v ?? '').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, MAX_TEXT)
+
 function amount(v: string | null, max: number): number | undefined {
   if (v === null || v.trim() === '') return undefined
   const n = Number(v)
@@ -37,14 +41,14 @@ function amount(v: string | null, max: number): number | undefined {
 export function parseLink(search: string): ProductLink | null {
   const q = new URLSearchParams(search)
   const brand = q.get('brand')
-  const sku = (q.get('sku') ?? '').trim().slice(0, MAX_TEXT)
+  const sku = clean(q.get('sku'))
   if ((brand !== 'kl' && brand !== 'pw') || !sku) return null
   const price = amount(q.get('price'), 10_000_000)
   return {
     embed: q.get('embed') === '1',
     brand,
     sku,
-    name: (q.get('name') ?? '').trim().slice(0, MAX_TEXT) || sku,
+    name: clean(q.get('name')) || sku,
     price: price ? price : undefined,
     gst_rate: amount(q.get('gst'), 100),
     gst_live: q.get('gst_live') === '1',
@@ -80,7 +84,7 @@ export function readInitParts(data: unknown): BomLine[] | null {
     const { name, quantity, unit_cost } = (p ?? {}) as Record<string, unknown>
     if (typeof name !== 'string' || !name.trim()) return []
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
-    return [{ name: name.trim().slice(0, MAX_TEXT), quantity: num(quantity), unit_cost: num(unit_cost) }]
+    return [{ name: clean(name), quantity: num(quantity), unit_cost: num(unit_cost) }]
   })
 }
 

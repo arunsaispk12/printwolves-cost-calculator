@@ -244,8 +244,8 @@ describe('buildVerificationPrompt', () => {
   const prompt = buildVerificationPrompt(product, landed, ladder, config)
 
   it('lists every component line with its total', () => {
-    expect(prompt).toContain('| 1 | ESP32-S3 module | 1 | 350.00 | 350.00 |')
-    expect(prompt).toContain('| 2 | Relay 5V | 4 | 25.00 | 100.00 |')
+    expect(prompt).toContain('| 1 | "ESP32-S3 module" | 1 | 350.00 | 350.00 |')
+    expect(prompt).toContain('| 2 | "Relay 5V" | 4 | 25.00 | 100.00 |')
   })
 
   it('states the method and the claimed results to re-derive', () => {
@@ -263,5 +263,13 @@ describe('buildVerificationPrompt', () => {
 
   it('carries the planner issues, such as a tier under the floor', () => {
     expect(prompt).toContain('Issues the planner raised:')
+  })
+})
+
+describe('price sheet text', () => {
+  it('stops a spreadsheet running a name as a formula', () => {
+    const values = toStepFive(buildLadder(525, tiers, config), 500)
+    const csv = toPriceSheetCsv([{ name: '=HYPERLINK("http://x")', values }])
+    expect(csv.split('\n')[1].startsWith(`"'=HYPERLINK(""http://x"")"`)).toBe(true)
   })
 })
