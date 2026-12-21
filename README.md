@@ -186,6 +186,16 @@ import { TierProgressBar } from './tier-progress-bar.js'
 
 ---
 
+## Product creation bridge
+
+`/calculator?brand=pw&sku=...&name=...&price=...&gst=18` opens one product: its parts and
+3D prints, the shared order costs, prices, bulk tiers, GST and the biggest safe discount.
+The ecosystem admin's product wizard opens it with `&embed=1` and gets the prices back by
+`postMessage` (`src/lib/bridge.ts`, `src/tabs/ProductPricing.tsx`).
+
+Every save also stores `pw-results`: each estimate's worked-out figures, keyed by brand and
+SKU (`src/engine/estimateResult.ts`). Other systems read those and never redo the maths.
+
 ## Deployment
 
 Pushes to `main` auto-deploy to GitHub Pages via `.github/workflows/deploy.yml`.

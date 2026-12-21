@@ -194,17 +194,17 @@ describe('planSale', () => {
 describe('Step 5 export', () => {
   it('emits the wizard fields and a CSV row', () => {
     const ladder = buildLadder(525, tiers, config)
-    const values = toStepFive(ladder, 500, 0)
-    expect(values).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099, gst_rate: 0 })
+    const values = toStepFive(ladder, 500)
+    expect(values).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099 })
     expect(values.tiers[0]).toEqual({ min_quantity: 5, discount_pct: 10, tier_label: 'Starter' })
     const csv = toPriceSheetCsv([{ name: 'USB hub', values }])
-    expect(csv.split('\n')[1]).toBe('"USB hub",500,839,839,756,1099,0,"5:10:Starter|25:25:Bulk"')
+    expect(csv.split('\n')[1]).toBe('"USB hub",500,839,839,756,1099,"5:10:Starter|25:25:Bulk"')
   })
 })
 
 describe('Core wizard import', () => {
   const ladder = buildLadder(525, tiers, config)
-  const values = toStepFive(ladder, 500, 0)
+  const values = toStepFive(ladder, 500)
 
   it('has the four fields the wizard requires, using the shorthand business key', () => {
     const j = toWizardImport(values, { name: 'USB hub', brand: 'kl', sku: ' KL-HUB-1 ' })
@@ -212,9 +212,10 @@ describe('Core wizard import', () => {
     expect(toWizardImport(values, { name: 'x', brand: 'pw', sku: 's' }).business_id).toBe('pg')
   })
 
-  it('carries cost, prices and GST, and leaves unknown fields to the wizard defaults', () => {
+  it('carries cost and prices, never a GST rate, and leaves unknown fields to the wizard defaults', () => {
     const j = toWizardImport(values, { name: 'USB hub', brand: 'kl', sku: 'S' })
-    expect(j).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099, gst_rate: 0 })
+    expect(j).toMatchObject({ cost_price: 500, base_price: 839, b2c_price: 839, b2b_price: 756, compare_at_price: 1099 })
+    expect(j).not.toHaveProperty('gst_rate')
     expect(j).not.toHaveProperty('hsn_code')
     expect(j).not.toHaveProperty('description')
   })

@@ -1,8 +1,11 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Brand, PlannerConfig, PlannerProduct } from '@/types/planner'
 import { defaultPlannerConfig } from '@/lib/plannerDefaults'
 import { remotePersistStorage } from '@/lib/remoteStorage'
+import { useSettingsStore } from '@/store/settingsStore'
+import { resolveProduct } from '@/engine/printLines'
 
 interface PlannerStore {
   config: PlannerConfig
@@ -67,14 +70,22 @@ export const usePlannerStore = create<PlannerStore>()(
   ),
 )
 
-export function useVisibleProducts(): PlannerProduct[] {
+// Estimates with their 3D print lines costed from today's Settings. Screens read this,
+// not s.products, so a filament price change reaches every estimate.
+export function useCostedProducts(): PlannerProduct[] {
   const products = usePlannerStore(s => s.products)
+  const settings = useSettingsStore()
+  return useMemo(() => products.map(p => resolveProduct(p, settings)), [products, settings])
+}
+
+export function useVisibleProducts(): PlannerProduct[] {
+  const products = useCostedProducts()
   const brand = usePlannerStore(s => s.brand_filter)
   return brand === 'all' ? products : products.filter(p => p.brand === brand)
 }
 
 export function useSelectedProduct(): PlannerProduct | null {
   const id = usePlannerStore(s => s.selected_id)
-  const products = usePlannerStore(s => s.products)
+  const products = useCostedProducts()
   return products.find(p => p.id === id) ?? null
 }

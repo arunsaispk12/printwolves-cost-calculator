@@ -7,6 +7,8 @@ import './index.css'
 import { loadRemote } from '@/lib/remoteStorage'
 import { useSettingsStore } from '@/store/settingsStore'
 import { usePlannerStore } from '@/store/plannerStore'
+import { registerResults } from '@/store/results'
+import { parseLink } from '@/lib/bridge'
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
@@ -49,9 +51,10 @@ async function start() {
     )
     return
   }
+  registerResults()
   root.render(
     <React.StrictMode>
-      <App />
+      <App link={parseLink(window.location.search)} />
     </React.StrictMode>,
   )
 }

@@ -9,7 +9,9 @@ import { PriceLadderTab } from '@/tabs/PriceLadderTab'
 import { OffersTab } from '@/tabs/OffersTab'
 import { PlannerSettingsTab } from '@/tabs/PlannerSettingsTab'
 import wolf from '@/assets/pw-icon.webp'
+import { ProductPricing } from '@/tabs/ProductPricing'
 import { SaveStatus } from '@/components/SaveStatus'
+import type { ProductLink } from '@/lib/bridge'
 
 type Tab = 'calculator' | 'bulk' | 'quote' | 'settings' | 'products' | 'ladder' | 'offers' | 'planner'
 
@@ -24,7 +26,19 @@ const tabs: { id: Tab; label: string; Icon: LucideIcon }[] = [
   { id: 'planner', label: 'Planner Settings', Icon: SlidersHorizontal },
 ]
 
-export default function App() {
+// A link from product creation shows that one product instead of the tabs.
+export default function App({ link = null }: { link?: ProductLink | null }) {
+  if (!link) return <Tabs />
+  return (
+    <div className="min-h-screen bg-[#0f172a] text-slate-100 font-sans">
+      <main className="max-w-6xl mx-auto">
+        <ProductPricing link={link} />
+      </main>
+    </div>
+  )
+}
+
+function Tabs() {
   const [activeTab, setActiveTab] = useState<Tab>('calculator')
 
   return (

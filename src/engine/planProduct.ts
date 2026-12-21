@@ -12,8 +12,8 @@ export function volumeTiersToCore(volume: VolumeTier[]): CorePriceTier[] {
 
 // Everything the planner generates for one estimate. `cost_shift_pct` is the what-if
 // change applied to landed cost.
-export function planProduct(product: Pick<PlannerProduct, 'bom'>, tiers: CorePriceTier[], config: PlannerConfig, cost_shift_pct = 0) {
+export function planProduct(product: Pick<PlannerProduct, 'bom' | 'price'>, tiers: CorePriceTier[], config: PlannerConfig, cost_shift_pct = 0) {
   const landed = computeLandedCost(product, config)
   const shifted = landed.landed_cost * (1 + cost_shift_pct / 100)
-  return { landed, shifted, ladder: buildLadder(shifted, tiers, config) }
+  return { landed, shifted, ladder: buildLadder(shifted, tiers, config, product.price) }
 }

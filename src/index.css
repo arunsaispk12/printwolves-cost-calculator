@@ -84,3 +84,8 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* The spinner arrows cover the number in narrow boxes. Typing is how these are used. */
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

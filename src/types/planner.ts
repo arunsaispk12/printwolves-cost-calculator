@@ -1,10 +1,17 @@
+import type { JobInputs } from '@/types'
+
 export type Brand = 'kl' | 'pw'
+
+// What one 3D-printed part needs. Quantity and delivery belong to a quote, not a part.
+export type PrintJob = Pick<JobInputs, 'material_key' | 'weight_g' | 'print_hours' | 'complexity' | 'post_processing_keys'>
 
 // One component or resource the product uses: a part, a material, an hour of labour.
 export interface BomLine {
   name: string
   quantity: number
   unit_cost: number
+  // A 3D print: unit_cost is worked out from this and Settings (engine/printLines.ts).
+  print?: PrintJob
 }
 
 export interface CorePriceTier {
@@ -14,13 +21,18 @@ export interface CorePriceTier {
 }
 
 // A product being estimated before it is published. Cost comes only from the lines;
-// every price, tier and margin is generated. `id` is internal: the real SKU is
-// assigned in Core when the product is created.
+// every price, tier and margin is generated. `id` is internal; `sku` is the product's
+// SKU in Core, set when the estimate is opened from product creation.
 export interface PlannerProduct {
   id: string
   name: string
   brand: Brand
   bom: BomLine[]
+  sku?: string
+  // The price you charge. Unset = the price that reaches the target margin.
+  price?: number
+  // The product's GST rate, inside the price once the business is registered.
+  gst_rate?: number
 }
 
 // Values marked unconfirmed are placeholders until the owner supplies real figures.
@@ -129,6 +141,8 @@ export interface Offer {
 // Order-level choices that are not offers.
 export interface OrderOptions {
   gift_wrap?: boolean
+  // GST contained in what the customer pays. It is passed on, so it is not income.
+  gst_inside_pct?: number
 }
 
 export interface BasketLine {

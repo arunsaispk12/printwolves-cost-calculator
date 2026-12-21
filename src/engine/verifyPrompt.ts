@@ -44,13 +44,15 @@ export function buildVerificationPrompt(
     `- Margin floor: ${config.min_margin_pct}%${flag('min_margin_pct')}`,
     `- B2B extra discount: ${config.b2b_extra_discount_pct}%${flag('b2b_extra_discount_pct')}`,
     `- Compare-at multiplier: ${config.compare_at_multiplier}`,
-    `- GST rate on the product: ${config.gst_rate_pct ?? 0}%`,
+    `- GST rate on the product: ${product.gst_rate ?? config.gst_rate_pct ?? 0}%`,
     '',
     '## Method',
     '1. Unit cost = sum of (qty × unit cost) over all lines.',
     '2. Landed cost = unit cost + unit cost × freight% + packaging.',
     '3. Net margin at price p = (p − landed − p × gateway%) / p.',
-    '4. B2C price = landed / (1 − target margin − gateway fee), rounded UP to the next whole rupee.',
+    product.price
+      ? `4. B2C price = ${inr(product.price)}, chosen by the owner. Check its margin, and give the price the target margin would need.`
+      : '4. B2C price = landed / (1 − target margin − gateway fee), rounded UP to the next whole rupee.',
     '5. B2B price = B2C × (1 − B2B extra discount), rounded up to the next rupee.',
     '6. Compare-at = B2C × multiplier, then rounded up to the next step and minus 1. Step is 10 below ₹100, 50 below ₹500, 100 below ₹2000, else 500.',
     '7. Each quantity tier: unit price = B2C × (1 − tier discount), rounded up to the next rupee; flag it if its net margin is below the floor.',

@@ -6,21 +6,20 @@ export interface StepFiveValues {
   b2c_price: number
   b2b_price: number
   compare_at_price: number
-  gst_rate: number
   tiers: CorePriceTier[]
 }
 
 // The fields Core admin Step 5 asks for. The planner never writes to Core:
 // these values are shown with copy buttons or downloaded as a price sheet.
-// base_price follows b2c_price, which is the store's fallback order.
-export function toStepFive(ladder: PriceLadder, unit_cost: number, gst_rate: number): StepFiveValues {
+// base_price follows b2c_price, which is the store's fallback order. GST is not here:
+// a product carries its real rate in Core, and Core decides when it is charged.
+export function toStepFive(ladder: PriceLadder, unit_cost: number): StepFiveValues {
   return {
     cost_price: unit_cost,
     base_price: ladder.b2c_price,
     b2c_price: ladder.b2c_price,
     b2b_price: ladder.b2b_price,
     compare_at_price: ladder.compare_at_price,
-    gst_rate,
     tiers: ladder.tiers.map(t => ({ min_quantity: t.min_quantity, discount_pct: t.discount_pct, tier_label: t.tier_label })),
   }
 }
@@ -59,16 +58,15 @@ export function toWizardImport(values: StepFiveValues, opts: WizardImportOptions
     b2c_price: values.b2c_price,
     b2b_price: values.b2b_price,
     compare_at_price: values.compare_at_price,
-    gst_rate: values.gst_rate,
     price_tiers,
   }
 }
 
 export function toPriceSheetCsv(rows: Array<{ name: string; values: StepFiveValues }>): string {
-  const header = 'name,cost_price,base_price,b2c_price,b2b_price,compare_at_price,gst_rate,tiers'
+  const header = 'name,cost_price,base_price,b2c_price,b2b_price,compare_at_price,tiers'
   const body = rows.map(({ name, values: v }) => {
     const tiers = v.tiers.map(t => `${t.min_quantity}:${t.discount_pct}:${t.tier_label}`).join('|')
-    return [`"${name.replace(/"/g, '""')}"`, v.cost_price, v.base_price, v.b2c_price, v.b2b_price, v.compare_at_price, v.gst_rate, `"${tiers}"`].join(',')
+    return [`"${name.replace(/"/g, '""')}"`, v.cost_price, v.base_price, v.b2c_price, v.b2b_price, v.compare_at_price, `"${tiers}"`].join(',')
   })
   return [header, ...body].join('\n')
 }

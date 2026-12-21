@@ -28,7 +28,7 @@ export function PriceLadderTab() {
   const exportAll = () => {
     const rows = products.map(p => {
       const { landed, ladder } = planProduct(p, tiers, config)
-      return { name: p.name, values: toStepFive(ladder, landed.unit_cost, config.gst_rate_pct ?? 0) }
+      return { name: p.name, values: toStepFive(ladder, landed.unit_cost) }
     })
     downloadCsv('price-estimates.csv', toPriceSheetCsv(rows))
   }
@@ -78,7 +78,7 @@ function Ladder({ product, config, shift, setShift }: {
   const tiers = volumeTiersToCore(useSettingsStore(s => s.volume_tiers))
   const { landed, ladder, shifted } = planProduct(product, tiers, config, shift)
   const base = planProduct(product, tiers, config)
-  const step5 = toStepFive(ladder, landed.unit_cost, config.gst_rate_pct ?? 0)
+  const step5 = toStepFive(ladder, landed.unit_cost)
 
   return (
     <div className="grid lg:grid-cols-2 gap-6">
@@ -134,7 +134,6 @@ function Ladder({ product, config, shift, setShift }: {
             <CopyValue label="B2C Price" value={step5.b2c_price} text={String(step5.b2c_price)} />
             <CopyValue label="B2B Price" value={step5.b2b_price} text={String(step5.b2b_price)} />
             <CopyValue label="Compare At" value={step5.compare_at_price} text={String(step5.compare_at_price)} />
-            <CopyValue label="GST rate" value={`${step5.gst_rate}%`} text={String(step5.gst_rate)} />
           </div>
         </div>
 
@@ -190,7 +189,7 @@ function WizardHandoff({ product, values }: { product: PlannerProduct; values: S
       <SectionLabel>Hand off to Core product wizard</SectionLabel>
       <p className="text-xs text-slate-500">
         In Core, start <strong className="text-slate-300">New product → Import from AI</strong> and paste this. It fills the brand, name, cost and all prices,
-        tiers and GST. The import replaces the whole wizard draft, so do it first, then continue from Step 1.
+        and tiers. The import replaces the whole wizard draft, so do it first, then continue from Step 1.
       </p>
       <label className="block text-xs text-slate-400">SKU <span className="text-slate-600">(the wizard import refuses to run without one; you can still change it in Step 1)</span>
         <input value={sku} onChange={e => setSku(e.target.value)}

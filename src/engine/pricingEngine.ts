@@ -1,13 +1,12 @@
-import type { JobInputs, PricingResult, SettingsState } from '@/types'
+import type { CostBreakdown, JobInputs, PricingResult, SettingsState } from '@/types'
+import type { PrintJob } from '@/types/planner'
 import { deliveryOptions } from '@/lib/delivery'
 import { roundUpTo, roundPsych } from '@/lib/formatters'
 
-export function computePrice(inputs: JobInputs, settings: SettingsState): PricingResult {
+// What one printed unit costs to make, before any margin, delivery or packaging.
+export function productionCost(inputs: PrintJob, settings: SettingsState): CostBreakdown {
   const material = settings.materials.find(m => m.key === inputs.material_key)
   if (!material) throw new Error(`Material not found: ${inputs.material_key}`)
-
-  const delivery = deliveryOptions(settings.delivery_speeds).find(d => d.key === inputs.delivery_key)
-  if (!delivery) throw new Error(`Delivery speed not found: ${inputs.delivery_key}`)
 
   const multiplier = settings.complexity_multipliers[inputs.complexity]
   const adjusted_hours = inputs.print_hours * multiplier
@@ -38,6 +37,26 @@ export function computePrice(inputs: JobInputs, settings: SettingsState): Pricin
   const production_cost = material_cost + energy_cost + depreciation_cost + maintenance_cost +
     setup_labor_cost + monitoring_labor_cost + post_proc_labor_cost + failure_buffer
 
+  return {
+    material_cost,
+    energy_cost,
+    depreciation_cost,
+    maintenance_cost,
+    setup_labor_cost,
+    monitoring_labor_cost,
+    post_proc_labor_cost,
+    failure_buffer,
+    production_cost,
+  }
+}
+
+export function computePrice(inputs: JobInputs, settings: SettingsState): PricingResult {
+  const breakdown = productionCost(inputs, settings)
+  const { production_cost } = breakdown
+
+  const delivery = deliveryOptions(settings.delivery_speeds).find(d => d.key === inputs.delivery_key)
+  if (!delivery) throw new Error(`Delivery speed not found: ${inputs.delivery_key}`)
+
   const delivery_factor = 1 + delivery.premium_pct / 100
   const margin = settings.pricing_strategy.target_retail_margin_pct / 100
 
@@ -61,17 +80,7 @@ export function computePrice(inputs: JobInputs, settings: SettingsState): Pricin
   const suggested_margin_pct = margin * 100
 
   return {
-    breakdown: {
-      material_cost,
-      energy_cost,
-      depreciation_cost,
-      maintenance_cost,
-      setup_labor_cost,
-      monitoring_labor_cost,
-      post_proc_labor_cost,
-      failure_buffer,
-      production_cost,
-    },
+    breakdown,
     b2c_price_ex_gst,
     b2b_price_ex_gst,
     gst_amount,

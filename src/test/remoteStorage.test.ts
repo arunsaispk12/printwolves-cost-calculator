@@ -150,4 +150,30 @@ describe('remote storage', () => {
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
   })
+
+  it('saves derived entries rebuilt at the moment of each save', async () => {
+    const server = fakeServer({ version: 1 })
+    const m = await load()
+    const storage = m.remotePersistStorage<unknown>()
+    await storage.getItem('a')
+    let n = 1
+    m.setDerived('results', () => ({ n }))
+    storage.setItem('a', { state: {}, version: 0 })
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(server.doc.results).toEqual({ n: 1 })
+    n = 2
+    storage.setItem('a', { state: { x: 1 }, version: 0 })
+    expect(await m.saveAndConfirm()).toEqual({ ok: true })
+    expect(server.doc.results).toEqual({ n: 2 })
+  })
+
+  it('saveAndConfirm reports a conflict instead of claiming success', async () => {
+    const server = fakeServer({ version: 4 })
+    const m = await load()
+    const storage = m.remotePersistStorage<unknown>()
+    await storage.getItem('a')
+    server.version = 9
+    storage.setItem('a', { state: { mine: true }, version: 0 })
+    expect(await m.saveAndConfirm()).toMatchObject({ ok: false })
+  })
 })
