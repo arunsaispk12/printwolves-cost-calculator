@@ -184,7 +184,9 @@ function Results({ result }: { result: EstimateResult }) {
           <Row label="Cost price" now={formatINR(values.cost_price)} />
           <Row label="Selling price (B2C)" now={formatINR(values.b2c_price)} />
           <Row label="Business price (B2B)" now={formatINR(values.b2b_price)} />
-          {values.tiers.map(t => <Row key={t.min_quantity} label={`${t.min_quantity}+ (${t.tier_label})`} now={<>{result.unsafe_tiers.includes(t.min_quantity) && <span className="text-red-300 text-xs mr-2">below your floor</span>}{t.discount_pct}% off</>} />)}
+          {values.tiers.map(t => <Row key={t.min_quantity} label={`${t.min_quantity}+ (${t.tier_label})`} now={<>{result.unsafe_tiers.includes(t.min_quantity)
+            ? <span className="text-red-300 text-xs mr-2">below your floor</span>
+            : result.unsafe_tiers_gst.includes(t.min_quantity) && <span className="text-amber-300 text-xs mr-2">below it with GST</span>}{t.discount_pct}% off</>} />)}
         </tbody>
       </table>
       <table className="w-full text-sm">

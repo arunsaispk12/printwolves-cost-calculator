@@ -108,6 +108,9 @@ describe('estimateResult', () => {
     const { ladder } = planProduct({ ...kit, price: 700 }, defaultConfig.volume_tiers.filter(t => t.min_qty > 1).map(t => ({ min_quantity: t.min_qty, discount_pct: t.discount_pct, tier_label: t.label })), config)
     expect(r.unsafe_tiers).toEqual(ladder.tiers.filter(t => t.below_floor).map(t => t.min_quantity))
     expect(r.unsafe_tiers.length).toBeGreaterThan(0)
+    // GST leaves less, so at least as many tiers fail once it is charged; at 0% it is the same check.
+    expect(r.unsafe_tiers_gst.length).toBeGreaterThan(r.unsafe_tiers.length)
+    expect(estimateResult({ ...kit, price: 700, gst_rate: 0 }, defaultConfig, config).unsafe_tiers_gst).toEqual(r.unsafe_tiers)
     expect(r.warnings.filter(w => w.startsWith('Bulk prices'))).toHaveLength(1)
   })
 
@@ -230,6 +233,14 @@ describe('the product screen', () => {
     expect(result.values.b2c_price).toBe(result.suggested_price_gst)
     // Saved with that price, so the saved result cannot differ from what was sent.
     expect(usePlannerStore.getState().products[0].price).toBe(result.suggested_price_gst)
+  })
+
+  it('does not confirm a guessed cost when its label is clicked', () => {
+    render(<App link={link} />)
+    const before = usePlannerStore.getState().config.unconfirmed
+    fireEvent.click(screen.getByText('Courier, per order'))
+    expect(usePlannerStore.getState().config.unconfirmed).toEqual(before)
+    expect(screen.getByLabelText('Courier, per order')).toHaveValue(70)
   })
 
   it('has nothing to send until there is a cost', () => {

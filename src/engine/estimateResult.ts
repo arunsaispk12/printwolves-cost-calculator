@@ -42,8 +42,10 @@ export interface EstimateResult {
   order: OrderProfit | null
   order_after_gst: OrderProfit | null
   discounts: DiscountStep[]
-  // Minimum quantities of the bulk tiers that sell below the margin floor.
+  // Minimum quantities of the bulk tiers that sell below the margin floor, without GST
+  // and once it is charged.
   unsafe_tiers: number[]
+  unsafe_tiers_gst: number[]
   warnings: string[]
 }
 
@@ -64,7 +66,7 @@ export function estimateResult(raw: PlannerProduct, settings: SettingsState, con
     .forEach(l => warnings.push(`"${l.name}" has no weight or print time, so it is not in the cost`))
 
   if (landed.source === 'none' || ladder.b2c_price <= 0) {
-    return { ...base, status: 'no_cost', values: null, suggested_price: null, suggested_price_gst: null, order: null, order_after_gst: null, discounts: [], unsafe_tiers: [], warnings }
+    return { ...base, status: 'no_cost', values: null, suggested_price: null, suggested_price_gst: null, order: null, order_after_gst: null, discounts: [], unsafe_tiers: [], unsafe_tiers_gst: [], warnings }
   }
 
   const line: BasketLine[] = [{ unit_price: ladder.b2c_price, landed_cost: landed.landed_cost, quantity: 1 }]
@@ -82,6 +84,8 @@ export function estimateResult(raw: PlannerProduct, settings: SettingsState, con
 
   const with_gst = priceForMarginWithGst(landed.landed_cost, config.target_margin_pct, config.gateway_fee_pct, gst_rate)
   const unsafe_tiers = ladder.tiers.filter(t => t.below_floor).map(t => t.min_quantity)
+  const floor_with_gst = priceForMarginWithGst(landed.landed_cost, config.min_margin_pct, config.gateway_fee_pct, gst_rate)
+  const unsafe_tiers_gst = ladder.tiers.filter(t => t.unit_price < floor_with_gst).map(t => t.min_quantity)
   if (unsafe_tiers.length > 0) {
     warnings.push(`Bulk prices from ${unsafe_tiers.join('+, ')}+ units sell below your ${config.min_margin_pct}% margin floor`)
   }
@@ -96,6 +100,7 @@ export function estimateResult(raw: PlannerProduct, settings: SettingsState, con
     order_after_gst: profitOf(after),
     discounts: STEPS.map(pct => ({ pct, profit: at(pct, {}), profit_after_gst: at(pct, after) })),
     unsafe_tiers,
+    unsafe_tiers_gst,
     warnings: [...warnings, ...ladder.issues.filter(i => !i.startsWith('Tier '))],
   }
 }
